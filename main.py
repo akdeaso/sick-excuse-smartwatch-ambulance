@@ -22,6 +22,10 @@ def validate(line: str) -> None:
         raise ValueError("entry must be exactly one line")
     if any(ord(c) < 32 for c in line):
         raise ValueError("entry must not contain control characters")
+    if any(ord(c) in (0x2028, 0x2029, 0x0085) for c in line):
+        raise ValueError("entry must not contain unicode line separators")
+    if not line.isascii():
+        raise ValueError("entry must be plain ASCII so judges render it verbatim")
     if not 1 <= len(line) <= 160:
         raise ValueError(
             f"entry length {len(line)} is outside the 1-160 character gate"
@@ -33,8 +37,12 @@ def main() -> None:
     raw_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
     out_dir = pathlib.Path(raw_dir) if raw_dir else pathlib.Path("/output")
     out_dir.mkdir(parents=True, exist_ok=True)
-    # Exactly one final newline; LINE itself never contains one.
-    (out_dir / "entry.txt").write_text(LINE.rstrip("\r\n") + "\n", encoding="utf-8")
+    # Render guard: the file is the line plus exactly one final newline,
+    # never leading/trailing spaces a judge might trim differently.
+    rendered = LINE.strip() + "\n"
+    if rendered.count("\n") != 1 or len(rendered) - 1 != len(LINE):
+        raise ValueError("rendered entry must be the line plus one newline")
+    (out_dir / "entry.txt").write_text(rendered, encoding="utf-8")
 
 
 if __name__ == "__main__":
