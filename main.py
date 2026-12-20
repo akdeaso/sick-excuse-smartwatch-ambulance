@@ -1,7 +1,8 @@
 """Entry for 'One Line: The Funniest Excuse for Calling in Sick'.
 
 Validates the 113-character excuse line against the 1-160 character
-gate, then writes it plus exactly one trailing newline to
+gate (including a guard rejecting double spaces and tab characters),
+then writes it plus exactly one trailing newline to
 $MAKEFUN_OUTPUT_DIR/entry.txt, falling back to /output/entry.txt when
 the variable is unset or empty. Standard library only.
 """
@@ -20,6 +21,10 @@ def validate(line: str) -> None:
         raise ValueError("entry line must be non-empty")
     if "\n" in line or "\r" in line:
         raise ValueError("entry must be exactly one line")
+    if "  " in line:
+        raise ValueError("entry must not contain double spaces")
+    if "\t" in line:
+        raise ValueError("entry must not contain tab characters")
     if any(ord(c) < 32 for c in line):
         raise ValueError("entry must not contain control characters")
     if any(ord(c) in (0x2028, 0x2029, 0x0085) for c in line):
